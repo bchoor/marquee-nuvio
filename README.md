@@ -12,6 +12,8 @@
 
 </div>
 
+> **About this fork (bchoor/marquee-nuvio).** This is a slim build of NuvioTV for our own TVs. It adds a `marquee` build flavor that cuts APK size by removing what we don't need for our build: the mpv player and its full FFmpeg, the torrent engine, media-info, libass, the AV1 and MPEG-H decoders, Cloudstream/JS plugins, the speech model for audio sync, the built-in Usenet engine and every language except English. ExoPlayer (Media3) stays as the player, with its FFmpeg audio decoder for DTS/TrueHD to Dolby Digital. **Target: under 10 MB, ideally 5 MB** (stock arm64 1.1.1 is 55.5 MB). Changes stay inside the flavor so upstream updates merge cleanly. What goes in is listed in [`marquee-features.properties`](marquee-features.properties), one line per feature (on or off), like a kernel config. Build: `./gradlew :app:assembleMarqueeRelease`.
+
 ## Get Nuvio TV
 
 - [Android TV on Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app)

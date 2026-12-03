@@ -136,6 +136,8 @@ android {
 
     defaultConfig {
         applicationId = "com.nuvio.tv"
+        // Marquee build: Marquee's Sources panel and player replace Nuvio's (ui/navigation/MarqueeHandoff.kt)
+        buildConfigField("boolean", "MARQUEE_PLAYER", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
@@ -205,6 +207,22 @@ android {
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "false")
+        }
+        // Marquee: our slim build (see README). Same feature switches as playstore,
+        // and the heavy native libraries below are compile-only, so they are not packaged.
+        create("marquee") {
+            dimension = "distribution"
+            applicationId = "com.bchoor.marquee.nuvio"
+            // English only: the full string table for every language is 7.9 MB of the stock APK.
+            @Suppress("DEPRECATION")
+            resourceConfigurations += listOf("en")
+            buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "true")
+            buildConfigField("boolean", "MARQUEE_PLAYER", "true")
         }
     }
 
@@ -344,6 +362,15 @@ android {
             jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
             assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
+        // Marquee reuses the playstore flavor's stubs (no plugins, no in-app updater).
+        getByName("marquee") {
+            java.srcDir("src/playstore/java")
+            res.srcDir("src/playstore/res")
+            // Marquee's Sources panel, player, scrub pictures and stats (copied from bchoor/marquee)
+            java.srcDir("src/marqueeport/java")
+            res.srcDir("src/marqueeport/res")
+            manifest.srcFile("src/marqueeport/AndroidManifest.xml")
+        }
     }
 
     packaging {
@@ -372,6 +399,10 @@ android {
 }
 
 androidComponents {
+    // Marquee: no built-in Usenet engine (sources come from add-ons).
+    onVariants(selector().withFlavor("distribution" to "marquee")) { variant ->
+        if (!marqueeFeature("usenet")) variant.packaging.jniLibs.excludes.add("lib/*/libnuvio_usenet.so")
+    }
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
         variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviodebug.com")
@@ -478,8 +509,24 @@ val downloadAudioSyncRuntime by tasks.registering {
     }
 }
 
+// Marquee build's feature list (marquee-features.properties at the repo root): on = packaged, off = compile-only.
+val marqueeFeatures = Properties().apply {
+    rootProject.file("marquee-features.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun marqueeFeature(name: String): Boolean = marqueeFeatures.getProperty(name, "off").trim() == "on"
+
+// Heavy libraries: packaged in full and playstore; in marquee only when its feature is on.
+fun DependencyHandler.heavy(feature: String, dep: Any) {
+    add("fullImplementation", dep)
+    add("playstoreImplementation", dep)
+    add(if (marqueeFeature(feature)) "marqueeImplementation" else "marqueeCompileOnly", dep)
+}
+// The heavy libraries bring OkHttp 5 into full and playstore; Nuvio's code is written
+// against it (non-null ResponseBody), so marquee pins the same major version.
+val marqueeOkHttp = "com.squareup.okhttp3:okhttp:5.3.2"
+
 dependencies {
-    implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    heavy("audiosync", files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -516,6 +563,9 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.moshi)
     implementation(libs.okhttp)
+    add("marqueeImplementation", marqueeOkHttp)
+    // Marquee's views load posters with Coil's View API
+    add("marqueeImplementation", "io.coil-kt.coil3:coil:3.3.0")
     // Bounded-time matching for native stream profile rules.
     implementation(libs.re2j)
     implementation(libs.okhttp.logging)
@@ -572,12 +622,12 @@ dependencies {
     implementation(libs.media3.ui)
 
     // Local decoder AARs (AV1, IAMF, MPEG-H)
-    implementation(files(
+    heavy("av1_mpegh", files(
         "libs/lib-decoder-av1-release.aar",
         "libs/lib-decoder-mpegh-release.aar"
     ))
     add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
-    implementation(files("libs/lib-nuvio-engine-android-0.1.7.aar"))
+    heavy("torrent", files("libs/lib-nuvio-engine-android-0.1.7.aar"))
     if (useLocalFfmpegDecoder) {
         implementation(project(":ffmpeg-decoder-downmix"))
     } else {
@@ -585,10 +635,10 @@ dependencies {
     }
 
     // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
-    implementation(files("libs/nuvio-libass-release.aar"))
+    heavy("libass", files("libs/nuvio-libass-release.aar"))
     // Local nextlib-mediainfo fork (static FFmpeg; no libav*.so in final AAR)
-    implementation(files("libs/nextlib-mediainfo-local.aar"))
-    implementation("io.github.abdallahmehiz:mpv-android-lib:0.2.1")
+    heavy("mediainfo", files("libs/nextlib-mediainfo-local.aar"))
+    heavy("mpv", "io.github.abdallahmehiz:mpv-android-lib:0.2.1")
     implementation("dev.chrisbanes.haze:haze-android:1.7.2") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")

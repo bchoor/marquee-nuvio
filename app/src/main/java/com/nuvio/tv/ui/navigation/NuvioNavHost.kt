@@ -604,6 +604,8 @@ private fun PlaybackNavHost(
                 }
             )
         ) { backStackEntry ->
+            // Marquee build: its own Sources panel and player take over (MarqueeHandoff)
+            if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) { MarqueeHandoff.Open(navController, backStackEntry.arguments, "stream"); return@composable }
             val streamArgs = backStackEntry.arguments
             val streamSavedState = backStackEntry.savedStateHandle
             val restoreSourceSelection by streamSavedState.getStateFlow(
@@ -926,6 +928,8 @@ private fun PlaybackNavHost(
                 }
             )
         ) { backStackEntry ->
+            // Marquee build: its own Sources panel and player take over (MarqueeHandoff)
+            if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) { MarqueeHandoff.Open(navController, backStackEntry.arguments, "player"); return@composable }
             fun popBackToStream(): Boolean {
                 val autoPlayNavigation = backStackEntry.arguments
                     ?.getString("autoPlayNav")
@@ -1292,6 +1296,21 @@ private fun PlaybackNavHost(
                     )
                 }
             )
+        }
+
+        // Marquee build: the sidebar's Movies and TV Shows (MarqueeHandoff.MOVIES / SHOWS)
+        if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) {
+            for ((route, type) in listOf(MarqueeHandoff.MOVIES to "movie", MarqueeHandoff.SHOWS to "series")) {
+                rootComposable(route) {
+                    DiscoverScreen(
+                        showBuiltInHeader = !hideBuiltInHeaders,
+                        initialType = type,
+                        onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
+                            navController.navigate(Screen.Detail.createRoute(itemId = itemId, itemType = itemType, addonBaseUrl = addonBaseUrl))
+                        }
+                    )
+                }
+            }
         }
 
         rootComposable(Screen.Library.route) {
