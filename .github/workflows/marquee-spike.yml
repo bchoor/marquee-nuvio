@@ -92,6 +92,28 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY" > out/sizes.md
           cp build-times.txt out/
+          cp app/build/outputs/mapping/marqueeRelease/mapping.txt out/ || true
+          aa=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | head -1)/apkanalyzer
+          $aa dex packages --defined-only --proguard-mappings out/mapping.txt out/app-marquee-arm64-v8a-release.apk > out/dex-packages.txt || true
+          {
+            echo "## marquee-nuvio arm64: code size by package (bytes, defined)"
+            echo '```'
+            python3 - out/dex-packages.txt <<'EOF2'
+          import sys, collections
+          g = collections.Counter(); tot = 0
+          for line in open(sys.argv[1]):
+              f = line.split()
+              if len(f) < 6 or f[0] not in ('P', 'C'): continue
+              if f[0] != 'C': continue
+              size = int(f[4]); name = f[5]
+              parts = name.split('.')
+              key = '.'.join(parts[:4]) if name.startswith('com.nuvio') else '.'.join(parts[:3])
+              g[key] += size; tot += size
+          print('total', tot)
+          for k, v in g.most_common(45): print(v, k)
+          EOF2
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY" >> out/sizes.md
 
       - uses: actions/upload-artifact@v4
         with:
