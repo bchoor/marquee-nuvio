@@ -39,9 +39,16 @@ import kotlin.math.roundToInt
 fun DiscoverScreen(
     viewModel: SearchViewModel = hiltViewModel(),
     showBuiltInHeader: Boolean = true,
+    /** Marquee build: the sidebar's Movies and TV Shows open Discover on that type */
+    initialType: String? = null,
     onNavigateToDetail: (String, String, String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    LaunchedEffect(initialType, uiState.discoverInitialized) {
+        if (initialType != null && uiState.discoverInitialized && uiState.selectedDiscoverType != initialType) {
+            viewModel.onEvent(SearchEvent.SelectDiscoverType(initialType))
+        }
+    }
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsState()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current

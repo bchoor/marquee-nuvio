@@ -52,6 +52,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1120,6 +1122,10 @@ open class MainActivity : ComponentActivity() {
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(Screen.Discover.route)
                             }
+                            if (BuildConfig.MARQUEE_PLAYER) {
+                                add(com.nuvio.tv.ui.navigation.MarqueeHandoff.MOVIES)
+                                add(com.nuvio.tv.ui.navigation.MarqueeHandoff.SHOWS)
+                            }
                         }
                     }
 
@@ -1144,6 +1150,11 @@ open class MainActivity : ComponentActivity() {
                                     icon = Icons.Default.Home
                                 )
                             )
+                            // Marquee build: Movies and TV Shows under Home
+                            if (BuildConfig.MARQUEE_PLAYER) {
+                                add(DrawerItem(route = com.nuvio.tv.ui.navigation.MarqueeHandoff.MOVIES, label = "Movies", icon = Icons.Default.Movie))
+                                add(DrawerItem(route = com.nuvio.tv.ui.navigation.MarqueeHandoff.SHOWS, label = "TV Shows", icon = Icons.Default.Tv))
+                            }
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(
                                     DrawerItem(

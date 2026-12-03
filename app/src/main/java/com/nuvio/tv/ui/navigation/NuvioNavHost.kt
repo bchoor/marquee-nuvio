@@ -1298,6 +1298,21 @@ private fun PlaybackNavHost(
             )
         }
 
+        // Marquee build: the sidebar's Movies and TV Shows (MarqueeHandoff.MOVIES / SHOWS)
+        if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) {
+            for ((route, type) in listOf(MarqueeHandoff.MOVIES to "movie", MarqueeHandoff.SHOWS to "series")) {
+                rootComposable(route) {
+                    DiscoverScreen(
+                        showBuiltInHeader = !hideBuiltInHeaders,
+                        initialType = type,
+                        onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
+                            navController.navigate(Screen.Detail.createRoute(itemId = itemId, itemType = itemType, addonBaseUrl = addonBaseUrl))
+                        }
+                    )
+                }
+            }
+        }
+
         rootComposable(Screen.Library.route) {
             LibraryScreen(
                 showBuiltInHeader = !hideBuiltInHeaders,

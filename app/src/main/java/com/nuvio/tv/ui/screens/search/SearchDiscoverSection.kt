@@ -130,6 +130,16 @@ internal fun DiscoverSection(
     val selectedTypeLabel = localizedTypeLabel(uiState.selectedDiscoverType)
     val selectedCatalogLabel = selectedCatalog?.catalogName ?: stringResource(R.string.discover_select_catalog)
     val selectedGenreLabel = uiState.selectedDiscoverGenre?.let { localizedGenreLabel(it) } ?: stringResource(R.string.discover_genre_default)
+    // Marquee build: Years and Score, applied to what the catalog returns
+    val marqueeFilters = com.nuvio.tv.BuildConfig.MARQUEE_PLAYER
+    var yearPick by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    var scorePick by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    val shownResults = if (!marqueeFilters || (yearPick == 0 && scorePick == 0)) uiState.discoverResults
+        else uiState.discoverResults.filter { DiscoverMarqueeFilters.matches(it, yearPick, scorePick) }
+    // too few matches on screen: ask the catalog for more (the grid asks only near its end)
+    androidx.compose.runtime.LaunchedEffect(shownResults.size, yearPick, scorePick, uiState.discoverLoadingMore, uiState.discoverHasMore) {
+        if (marqueeFilters && (yearPick != 0 || scorePick != 0) && shownResults.size < 20 && uiState.discoverHasMore && !uiState.discoverLoadingMore && !uiState.discoverLoading) onLoadMore()
+    }
 
     Column(
         modifier = modifier
@@ -204,6 +214,31 @@ internal fun DiscoverSection(
                 },
                 blockFocus = blockFilterFocus
             )
+
+            if (marqueeFilters) {
+                DiscoverDropdownPicker(
+                    modifier = Modifier.weight(1f),
+                    title = "Years",
+                    value = DiscoverMarqueeFilters.years[yearPick].first,
+                    selectedValue = yearPick.toString(),
+                    expanded = expandedPicker == "years",
+                    options = DiscoverMarqueeFilters.years.mapIndexed { i, y -> DiscoverOption(y.first, i.toString()) },
+                    onExpandedChange = { shouldExpand -> expandedPicker = if (shouldExpand) "years" else null },
+                    onSelect = { option -> yearPick = option.value.toInt(); expandedPicker = null },
+                    blockFocus = blockFilterFocus
+                )
+                DiscoverDropdownPicker(
+                    modifier = Modifier.weight(1f),
+                    title = "Score",
+                    value = DiscoverMarqueeFilters.scores[scorePick].first,
+                    selectedValue = scorePick.toString(),
+                    expanded = expandedPicker == "score",
+                    options = DiscoverMarqueeFilters.scores.mapIndexed { i, sc -> DiscoverOption(sc.first, i.toString()) },
+                    onExpandedChange = { shouldExpand -> expandedPicker = if (shouldExpand) "score" else null },
+                    onSelect = { option -> scorePick = option.value.toInt(); expandedPicker = null },
+                    blockFocus = blockFilterFocus
+                )
+            }
         }
 
         selectedCatalog?.let { catalog ->
@@ -235,10 +270,10 @@ internal fun DiscoverSection(
                 }
             }
 
-            uiState.discoverResults.isNotEmpty() -> {
+            shownResults.isNotEmpty() -> {
                 Box(modifier = Modifier.onFocusChanged { gridHasFocus = it.hasFocus }) {
                 DiscoverGrid(
-                    items = uiState.discoverResults,
+                    items = shownResults,
                     posterCardStyle = posterCardStyle,
                     watchedMovieIds = watchedMovieIds,
                     watchedSeriesIds = watchedSeriesIds,
@@ -263,7 +298,7 @@ internal fun DiscoverSection(
                     onItemLongPress = { item ->
                         onItemLongPress(item, selectedCatalog?.addonBaseUrl ?: "")
                     },
-                    filterKey = "${uiState.selectedDiscoverType}|${uiState.selectedDiscoverCatalogKey}|${uiState.selectedDiscoverGenre}"
+                    filterKey = "${uiState.selectedDiscoverType}|${uiState.selectedDiscoverCatalogKey}|${uiState.selectedDiscoverGenre}|$yearPick|$scorePick"
                 )
                 }
             }

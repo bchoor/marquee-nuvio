@@ -12,6 +12,10 @@ import androidx.navigation.NavController
  * Sources panel and player, set in [opener] when the app starts. The other builds never reach this.
  */
 object MarqueeHandoff {
+    /** The sidebar's Movies and TV Shows: Discover on one type */
+    const val MOVIES = "marquee_movies"
+    const val SHOWS = "marquee_shows"
+
     /** Starts Marquee's Sources panel for the route's arguments; [kind] is "stream" or "player" (play at once) */
     @JvmStatic var opener: ((Context, Bundle?, String) -> Unit)? = null
 
