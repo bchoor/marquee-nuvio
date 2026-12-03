@@ -509,6 +509,9 @@ fun DependencyHandler.heavy(dep: Any) {
     add("playstoreImplementation", dep)
     add("marqueeCompileOnly", dep)
 }
+// The heavy libraries bring OkHttp 5 into full and playstore; Nuvio's code is written
+// against it (non-null ResponseBody), so marquee pins the same major version.
+val marqueeOkHttp = "com.squareup.okhttp3:okhttp:5.3.2"
 
 dependencies {
     heavy(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
@@ -548,6 +551,7 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.moshi)
     implementation(libs.okhttp)
+    add("marqueeImplementation", marqueeOkHttp)
     // Bounded-time matching for native stream profile rules.
     implementation(libs.re2j)
     implementation(libs.okhttp.logging)
