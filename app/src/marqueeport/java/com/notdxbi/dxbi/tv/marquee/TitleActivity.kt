@@ -1770,6 +1770,8 @@ open class TitleActivity : PageActivity() {
             if (autoplay) { autoplay = false; pick()?.let { play(it) } }
             return
         }
+        // Nuvio-based build: the sources are what Nuvio finds (its add-ons, TorBox, Premiumize, Jellyfin)
+        NuvioStreams.feed(t.type, id)?.let { feed -> askNuvio(feed); return }
         val askers = Session.addons.filter { it.supports("stream", t.type, id) && Prefs.streamsOn(it.id) }
         val emby = Emby.signedIn
         if (askers.isEmpty() && !emby) { autoplay = false; headNote.text = "None of your add-ons has sources for this"; return }
@@ -1838,6 +1840,32 @@ open class TitleActivity : PageActivity() {
                 }
             }
             jobs.joinAll()
+            paintPlay()
+        }
+    }
+
+    /** Nuvio-based build: Nuvio's answers as they arrive, each one ranked into the list; autoplay as with add-ons */
+    private fun askNuvio(feed: kotlinx.coroutines.flow.Flow<List<Source>>) {
+        asking = 1
+        paintHeading()
+        paintPlay()
+        loadJob = lifecycleScope.launch {
+            val done = withTimeoutOrNull(45_000) {
+                try { feed.collect { got ->
+                    val playable = got.filter { it.url.isNotEmpty() }
+                    counts.clear(); playable.groupBy { it.addon.name }.forEach { (n, l) -> counts[n] = l.size }
+                    merge(playable)
+                    playFirstAnswer()
+                } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { failed["Nuvio"] = e.message ?: "error" }
+            }
+            asking = 0
+            if (done == null) failed["Nuvio"] = "timed out"
+            if (autoplay) {
+                autoplay = false
+                val p = pick()
+                if (p != null) play(p) else android.widget.Toast.makeText(this@TitleActivity, "No sources to play", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            paintHeading()
             paintPlay()
         }
     }

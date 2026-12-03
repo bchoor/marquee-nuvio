@@ -19,6 +19,7 @@ class MarqueeInit : ContentProvider() {
         Tmdb.init(app)
         DoneWatch.init(app)
         WatchNext.init(app)
+        NuvioStreams.init(app)
         com.notdxbi.dxbi.tv.PlaybackBus.listener = Play
         com.nuvio.tv.ui.navigation.MarqueeHandoff.opener = SourcesPickerActivity::open
         return true
