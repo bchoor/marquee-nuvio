@@ -114,7 +114,8 @@ class PlayerViewModel @Inject constructor(
         trailerPlayerPool.yield()
     }
 
-    internal val controller = PlayerRuntimeController(
+    // Marquee build: Marquee's player replaces this one (MarqueeHandoff), so it is never built and its code is left out
+    internal val controller: PlayerRuntimeController = if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) error("Marquee build: Nuvio's player is not used") else PlayerRuntimeController(
         context = context,
         watchProgressRepository = watchProgressRepository,
         metaRepository = metaRepository,
