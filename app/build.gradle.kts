@@ -206,6 +206,21 @@ android {
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "false")
         }
+        // Marquee: our slim build (see README). Same feature switches as playstore,
+        // and the heavy native libraries below are compile-only, so they are not packaged.
+        create("marquee") {
+            dimension = "distribution"
+            applicationId = "com.bchoor.marquee.nuvio"
+            // English only: the full string table for every language is 7.9 MB of the stock APK.
+            @Suppress("DEPRECATION")
+            resourceConfigurations += listOf("en")
+            buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "true")
+        }
     }
 
     if (enableDoviNative) {
@@ -344,6 +359,12 @@ android {
             jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
             assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
+        // Marquee reuses the playstore flavor's stubs (no plugins, no in-app updater).
+        getByName("marquee") {
+            java.srcDir("src/playstore/java")
+            res.srcDir("src/playstore/res")
+            manifest.srcFile("src/playstore/AndroidManifest.xml")
+        }
     }
 
     packaging {
@@ -372,6 +393,10 @@ android {
 }
 
 androidComponents {
+    // Marquee: no built-in Usenet engine (sources come from add-ons).
+    onVariants(selector().withFlavor("distribution" to "marquee")) { variant ->
+        variant.packaging.jniLibs.excludes.add("lib/*/libnuvio_usenet.so")
+    }
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
         variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviodebug.com")
@@ -478,8 +503,15 @@ val downloadAudioSyncRuntime by tasks.registering {
     }
 }
 
+// Heavy native libraries: packaged in full and playstore, compile-only in marquee.
+fun DependencyHandler.heavy(dep: Any) {
+    add("fullImplementation", dep)
+    add("playstoreImplementation", dep)
+    add("marqueeCompileOnly", dep)
+}
+
 dependencies {
-    implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    heavy(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -572,12 +604,12 @@ dependencies {
     implementation(libs.media3.ui)
 
     // Local decoder AARs (AV1, IAMF, MPEG-H)
-    implementation(files(
+    heavy(files(
         "libs/lib-decoder-av1-release.aar",
         "libs/lib-decoder-mpegh-release.aar"
     ))
     add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
-    implementation(files("libs/lib-nuvio-engine-android-0.1.7.aar"))
+    heavy(files("libs/lib-nuvio-engine-android-0.1.7.aar"))
     if (useLocalFfmpegDecoder) {
         implementation(project(":ffmpeg-decoder-downmix"))
     } else {
@@ -585,10 +617,10 @@ dependencies {
     }
 
     // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
-    implementation(files("libs/nuvio-libass-release.aar"))
+    heavy(files("libs/nuvio-libass-release.aar"))
     // Local nextlib-mediainfo fork (static FFmpeg; no libav*.so in final AAR)
-    implementation(files("libs/nextlib-mediainfo-local.aar"))
-    implementation("io.github.abdallahmehiz:mpv-android-lib:0.2.1")
+    heavy(files("libs/nextlib-mediainfo-local.aar"))
+    heavy("io.github.abdallahmehiz:mpv-android-lib:0.2.1")
     implementation("dev.chrisbanes.haze:haze-android:1.7.2") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")
