@@ -401,7 +401,7 @@ android {
 androidComponents {
     // Marquee: no built-in Usenet engine (sources come from add-ons).
     onVariants(selector().withFlavor("distribution" to "marquee")) { variant ->
-        variant.packaging.jniLibs.excludes.add("lib/*/libnuvio_usenet.so")
+        if (!marqueeFeature("usenet")) variant.packaging.jniLibs.excludes.add("lib/*/libnuvio_usenet.so")
     }
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
@@ -509,18 +509,24 @@ val downloadAudioSyncRuntime by tasks.registering {
     }
 }
 
-// Heavy native libraries: packaged in full and playstore, compile-only in marquee.
-fun DependencyHandler.heavy(dep: Any) {
+// Marquee build's feature list (marquee-features.properties at the repo root): on = packaged, off = compile-only.
+val marqueeFeatures = Properties().apply {
+    rootProject.file("marquee-features.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun marqueeFeature(name: String): Boolean = marqueeFeatures.getProperty(name, "off").trim() == "on"
+
+// Heavy libraries: packaged in full and playstore; in marquee only when its feature is on.
+fun DependencyHandler.heavy(feature: String, dep: Any) {
     add("fullImplementation", dep)
     add("playstoreImplementation", dep)
-    add("marqueeCompileOnly", dep)
+    add(if (marqueeFeature(feature)) "marqueeImplementation" else "marqueeCompileOnly", dep)
 }
 // The heavy libraries bring OkHttp 5 into full and playstore; Nuvio's code is written
 // against it (non-null ResponseBody), so marquee pins the same major version.
 val marqueeOkHttp = "com.squareup.okhttp3:okhttp:5.3.2"
 
 dependencies {
-    heavy(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    heavy("audiosync", files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -616,12 +622,12 @@ dependencies {
     implementation(libs.media3.ui)
 
     // Local decoder AARs (AV1, IAMF, MPEG-H)
-    heavy(files(
+    heavy("av1_mpegh", files(
         "libs/lib-decoder-av1-release.aar",
         "libs/lib-decoder-mpegh-release.aar"
     ))
     add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
-    heavy(files("libs/lib-nuvio-engine-android-0.1.7.aar"))
+    heavy("torrent", files("libs/lib-nuvio-engine-android-0.1.7.aar"))
     if (useLocalFfmpegDecoder) {
         implementation(project(":ffmpeg-decoder-downmix"))
     } else {
@@ -629,10 +635,10 @@ dependencies {
     }
 
     // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
-    heavy(files("libs/nuvio-libass-release.aar"))
+    heavy("libass", files("libs/nuvio-libass-release.aar"))
     // Local nextlib-mediainfo fork (static FFmpeg; no libav*.so in final AAR)
-    heavy(files("libs/nextlib-mediainfo-local.aar"))
-    heavy("io.github.abdallahmehiz:mpv-android-lib:0.2.1")
+    heavy("mediainfo", files("libs/nextlib-mediainfo-local.aar"))
+    heavy("mpv", "io.github.abdallahmehiz:mpv-android-lib:0.2.1")
     implementation("dev.chrisbanes.haze:haze-android:1.7.2") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")
