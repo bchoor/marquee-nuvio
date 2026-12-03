@@ -604,6 +604,8 @@ private fun PlaybackNavHost(
                 }
             )
         ) { backStackEntry ->
+            // Marquee build: its own Sources panel and player take over (MarqueeHandoff)
+            if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) { MarqueeHandoff.Open(navController, backStackEntry.arguments, "stream"); return@composable }
             val streamArgs = backStackEntry.arguments
             val streamSavedState = backStackEntry.savedStateHandle
             val restoreSourceSelection by streamSavedState.getStateFlow(
@@ -926,6 +928,8 @@ private fun PlaybackNavHost(
                 }
             )
         ) { backStackEntry ->
+            // Marquee build: its own Sources panel and player take over (MarqueeHandoff)
+            if (com.nuvio.tv.BuildConfig.MARQUEE_PLAYER) { MarqueeHandoff.Open(navController, backStackEntry.arguments, "player"); return@composable }
             fun popBackToStream(): Boolean {
                 val autoPlayNavigation = backStackEntry.arguments
                     ?.getString("autoPlayNav")

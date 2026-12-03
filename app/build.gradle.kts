@@ -136,6 +136,8 @@ android {
 
     defaultConfig {
         applicationId = "com.nuvio.tv"
+        // Marquee build: Marquee's Sources panel and player replace Nuvio's (ui/navigation/MarqueeHandoff.kt)
+        buildConfigField("boolean", "MARQUEE_PLAYER", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
@@ -220,6 +222,7 @@ android {
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "true")
+            buildConfigField("boolean", "MARQUEE_PLAYER", "true")
         }
     }
 
@@ -363,7 +366,10 @@ android {
         getByName("marquee") {
             java.srcDir("src/playstore/java")
             res.srcDir("src/playstore/res")
-            manifest.srcFile("src/playstore/AndroidManifest.xml")
+            // Marquee's Sources panel, player, scrub pictures and stats (copied from bchoor/marquee)
+            java.srcDir("src/marqueeport/java")
+            res.srcDir("src/marqueeport/res")
+            manifest.srcFile("src/marqueeport/AndroidManifest.xml")
         }
     }
 
@@ -552,6 +558,8 @@ dependencies {
     implementation(libs.retrofit.moshi)
     implementation(libs.okhttp)
     add("marqueeImplementation", marqueeOkHttp)
+    // Marquee's views load posters with Coil's View API
+    add("marqueeImplementation", "io.coil-kt.coil3:coil:3.3.0")
     // Bounded-time matching for native stream profile rules.
     implementation(libs.re2j)
     implementation(libs.okhttp.logging)

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marquee build: the playstore flavor's removals, plus Marquee's Sources panel and player (copied from bchoor/marquee) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        tools:node="remove" />
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="true"
+        tools:replace="android:required" />
+
+    <application>
+        <service
+            android:name="com.nuvio.tv.core.player.ExternalPlaybackKeepAliveService"
+            tools:node="remove" />
+
+        <!-- sets up Marquee's parts at start (Nuvio owns the Application) -->
+        <provider
+            android:name="com.notdxbi.dxbi.tv.marquee.MarqueeInit"
+            android:authorities="${applicationId}.marquee-init"
+            android:exported="false" />
+
+        <activity
+            android:name="com.notdxbi.dxbi.tv.marquee.SourcesPickerActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.Marquee.OverLive" />
+
+        <activity
+            android:name="com.notdxbi.dxbi.tv.marquee.SourcesOverlayActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.Marquee.OverLive" />
+
+        <activity
+            android:name="com.notdxbi.dxbi.tv.marquee.TrailerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
+            android:name="com.notdxbi.dxbi.tv.PlayerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.Dxbi.Player" />
+    </application>
+</manifest>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="marquee_name">Marquee</string>
+    <color name="mq_bg">#0B1026</color>
+    <style name="Theme.Marquee" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/mq_bg</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="colorAccent">#FF8A3D</item>
+    </style>
+    <!-- Marquee's pages over a playing Live TV channel: the channel shows through -->
+    <style name="Theme.Marquee.OverLive">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+</resources>
